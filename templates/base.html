@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}YT Clone{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css" />
+    <link rel="stylesheet" href="{% static 'tailwind.css' %}">
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+<body>
+    <header class="header">
+        <div class="left">
+            <button class="icon" aria-label="menu">☰</button>
+            <a href="/" class="logo">MyTube</a>
+        </div>
+        <div class="center">
+            <form class="search" action="{% url 'search' %}" method="get">
+                <input type="text" name="q" placeholder="Rechercher" value="{{ request.GET.q }}" />
+                <button type="submit">🔍</button>
+            </form>
+        </div>
+        <div class="right">
+            <button class="icon">⬆️</button>
+            <button class="icon">🔔</button>
+            <button id="user-menu-button" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom-end" class="avatar" aria-expanded="false">A</button>
+            <div id="user-dropdown" class="z-50 hidden w-56 divide-y divide-gray-100 rounded-xl bg-white shadow dark:bg-gray-800 dark:divide-gray-700">
+                <div class="px-4 py-3 text-sm text-gray-900 dark:text-white">
+                    <div class="font-semibold">John Doe</div>
+                    <div class="truncate text-gray-500 dark:text-gray-400">john@example.com</div>
+                </div>
+                <ul class="py-1 text-sm text-gray-700 dark:text-gray-200" aria-labelledby="user-menu-button">
+                    <li>
+                        <a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Profil</a>
+                    </li>
+                    <li>
+                        <a href="#" class="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700">Paramètres</a>
+                    </li>
+                </ul>
+                <div class="py-1">
+                    <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:text-red-400 dark:hover:bg-gray-700">Déconnexion</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    <div class="layout">
+        <aside class="sidebar">
+            <a href="{% url 'home' %}" class="nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Accueil</a>
+            <a href="{% url 'my_videos' %}" class="nav-item {% if request.resolver_match.url_name == 'my_videos' %}active{% endif %}">Mes vidéos</a>
+            <a href="{% url 'history' %}" class="nav-item {% if request.resolver_match.url_name == 'history' %}active{% endif %}">Historique</a>
+        </aside>
+        <main class="content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <script src="{% static 'vendor/flowbite-pro/js/flowbite.min.js' %}"></script>
+</body>
+</html>
+

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mes vidéos - YT Clone{% endblock %}
+
+{% block content %}
+<section class="grid">
+    {% for video in videos %}
+    <article class="card">
+        <div class="thumb">
+            {% if video.thumbnail %}
+                <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}" class="w-full h-full object-cover rounded-lg">
+            {% else %}
+                <div class="w-full h-full bg-gray-600 rounded-lg flex items-center justify-center">
+                    <span class="text-white">📹</span>
+                </div>
+            {% endif %}
+        </div>
+        <div class="meta">
+            <div class="avatar small">{{ video.user.username|first|upper }}</div>
+            <div class="text">
+                <h3 class="title">{{ video.title }}</h3>
+                <p class="sub">{{ video.created_at|timesince }} ago</p>
+            </div>
+        </div>
+    </article>
+    {% empty %}
+    <div class="col-span-full text-center py-12">
+        <p class="text-gray-400">Aucune vidéo trouvée.</p>
+        <a href="#" class="text-blue-400 hover:text-blue-300">Ajouter une vidéo</a>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}

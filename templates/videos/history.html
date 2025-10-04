@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Historique - YT Clone{% endblock %}
+
+{% block content %}
+<section class="grid">
+    {% for entry in history_entries %}
+    <article class="card">
+        <div class="thumb">
+            {% if entry.video.thumbnail %}
+                <img src="{{ entry.video.thumbnail.url }}" alt="{{ entry.video.title }}" class="w-full h-full object-cover rounded-lg">
+            {% else %}
+                <div class="w-full h-full bg-gray-600 rounded-lg flex items-center justify-center">
+                    <span class="text-white">📹</span>
+                </div>
+            {% endif %}
+        </div>
+        <div class="meta">
+            <div class="avatar small">{{ entry.video.user.username|first|upper }}</div>
+            <div class="text">
+                <h3 class="title">{{ entry.video.title }}</h3>
+                <p class="sub">Regardé {{ entry.watched_at|timesince }} ago</p>
+            </div>
+        </div>
+    </article>
+    {% empty %}
+    <div class="col-span-full text-center py-12">
+        <p class="text-gray-400">Aucun historique trouvé.</p>
+        <p class="text-gray-500 text-sm">Commencez à regarder des vidéos pour voir votre historique ici.</p>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}
