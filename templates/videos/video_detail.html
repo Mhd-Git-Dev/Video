@@ -3,14 +3,54 @@
 
 {% block title %}{{ video.title }} - YT Clone{% endblock %}
 
+{% block extra_head %}{% endblock %}
+
 {% block content %}
 <div class="max-w-4xl mx-auto">
-    <div class="video-container mb-6">
-        <video controls class="w-full rounded-lg" poster="{% if video.thumbnail %}{{ video.thumbnail.url }}{% endif %}">
-            <source src="{{ video.video_file.url }}" type="video/mp4">
-            Votre navigateur ne supporte pas la lecture vidéo.
-        </video>
-    </div>
+                <div class="video-container mb-6">
+                    <!-- Vidéo ultra-basique -->
+                <!-- Lecteur HTML5 + HLS.js (sans plugin) -->
+                <video 
+                    id="video-player"
+                    controls 
+                    width="100%" 
+                    height="400"
+                    preload="metadata"
+                    playsinline
+                >
+                    <!-- Fallback direct MP4 si HLS indisponible -->
+                    <source src="{{ video.video_file.url }}" type="video/mp4">
+                    <!-- Sous-titres (optionnel) - placez un fichier à /media/subtitles/id{{ video.id }}.vtt -->
+                    <track id="trackSub" kind="subtitles" srclang="fr" label="Français" src="/media/subtitles/id{{ video.id }}.vtt">
+                    Votre navigateur ne supporte pas la lecture vidéo.
+                </video>
+                <!-- UI additions -->
+                <div class="player-controls">
+                    <div class="group">
+                        <button id="pipBtn" class="player-btn">Picture‑in‑Picture</button>
+                    </div>
+                    <div class="group">
+                        <span>Vitesse</span>
+                        <select id="rateSel" class="player-select">
+                            <option value="0.5">0.5x</option>
+                            <option value="0.75">0.75x</option>
+                            <option value="1" selected>1x</option>
+                            <option value="1.25">1.25x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2x</option>
+                        </select>
+                    </div>
+                    <div class="group">
+                        <span>Qualité</span>
+                        <select id="qualitySel" class="player-select">
+                            <option value="auto" selected>Auto</option>
+                        </select>
+                    </div>
+                    <div class="group">
+                        <button id="subsToggle" class="player-btn">Sous‑titres</button>
+                    </div>
+                </div>
+                </div>
     
     <div class="video-info">
         <h1 class="text-2xl font-bold mb-2">{{ video.title }}</h1>
@@ -29,4 +69,123 @@
         {% endif %}
     </div>
 </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+// HLS en priorité, fallback MP4 — aucun plugin requis
+document.addEventListener('DOMContentLoaded', function () {
+    const video = document.getElementById('video-player');
+    const hlsUrl = `/media/hls/id{{ video.id }}/index.m3u8`;
+    const qualitySel = document.getElementById('qualitySel');
+    const rateSel = document.getElementById('rateSel');
+    const pipBtn = document.getElementById('pipBtn');
+    const subsToggle = document.getElementById('subsToggle');
+    const track = document.getElementById('trackSub');
+
+    function attachHls() {
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = hlsUrl;
+            return true;
+        }
+        if (window.Hls && Hls.isSupported()) {
+            const hls = new Hls({ enableWorker: true, capLevelToPlayerSize: true });
+            hls.loadSource(hlsUrl);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.ERROR, (e, data) => {
+                console.error('HLS error:', data);
+            });
+
+            // Populate quality levels when manifest parsed
+            hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+                // Clear and add Auto
+                qualitySel.innerHTML = '<option value="auto" selected>Auto</option>';
+                data.levels.forEach((lvl, i) => {
+                    const label = (lvl.height ? `${lvl.height}p` : `${Math.round(lvl.bitrate/1000)}k`);
+                    const opt = document.createElement('option');
+                    opt.value = String(i);
+                    opt.textContent = label;
+                    qualitySel.appendChild(opt);
+                });
+            });
+
+            // Change quality
+            qualitySel.addEventListener('change', () => {
+                if (qualitySel.value === 'auto') {
+                    hls.currentLevel = -1; // auto
+                } else {
+                    hls.currentLevel = parseInt(qualitySel.value, 10);
+                }
+            });
+
+            // Keep reference for debugging
+            window.__hls = hls;
+            return true;
+        }
+        return false;
+    }
+
+    const usedHls = attachHls();
+    console.log(usedHls ? 'HLS actif' : 'Fallback MP4');
+
+    // Playback rate control
+    if (rateSel) {
+        rateSel.addEventListener('change', () => {
+            video.playbackRate = parseFloat(rateSel.value);
+        });
+    }
+
+    // Picture in Picture
+    if (pipBtn && 'pictureInPictureEnabled' in document) {
+        pipBtn.addEventListener('click', async () => {
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else {
+                    if (video !== document.pictureInPictureElement) {
+                        await video.requestPictureInPicture();
+                    }
+                }
+            } catch (err) {
+                console.error('PiP error', err);
+            }
+        });
+    } else if (pipBtn) {
+        pipBtn.disabled = true;
+    }
+
+    // Keyboard: arrows seek, space play/pause
+    document.addEventListener('keydown', (e) => {
+        if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+        const step = 5; // seconds
+        if (e.code === 'ArrowRight') { video.currentTime = Math.min(video.duration || 1e9, video.currentTime + step); }
+        if (e.code === 'ArrowLeft')  { video.currentTime = Math.max(0, video.currentTime - step); }
+        if (e.code === 'Space') { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+    });
+
+    // Persist resume position per video id
+    const storageKey = `vidpos_{{ video.id }}`;
+    const saved = parseFloat(localStorage.getItem(storageKey) || '0');
+    if (!Number.isNaN(saved) && saved > 0) {
+        video.currentTime = saved;
+    }
+    video.addEventListener('timeupdate', () => {
+        if (!Number.isNaN(video.currentTime)) {
+            localStorage.setItem(storageKey, String(video.currentTime));
+        }
+    });
+
+    // Toggle subtitles
+    if (subsToggle && track) {
+        subsToggle.addEventListener('click', () => {
+            // If file not found, browser will just ignore
+            const mode = track.mode === 'showing' ? 'disabled' : 'showing';
+            track.mode = mode;
+            subsToggle.textContent = mode === 'showing' ? 'Sous-titres: ON' : 'Sous-titres';
+        });
+    }
+});
+</script>
 {% endblock %}

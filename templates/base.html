@@ -5,9 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}YT Clone{% endblock %}</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css" />
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="stylesheet" href="{% static 'tailwind.css' %}">
     <link rel="stylesheet" href="{% static 'styles.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
 <body>
     <header class="header">
@@ -54,7 +55,8 @@
             {% block content %}{% endblock %}
         </main>
     </div>
-    <script src="{% static 'vendor/flowbite-pro/js/flowbite.min.js' %}"></script>
+    <!-- Simple JavaScript, no external dependencies -->
+    {% block extra_js %}{% endblock %}
 </body>
 </html>
 
