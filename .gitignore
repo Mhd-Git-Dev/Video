@@ -6,7 +6,15 @@ __pycache__/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-media/
+# Media files - keep HLS segments but exclude large video files
+media/videos/*.mp4
+media/videos/*.avi
+media/videos/*.mov
+media/videos/*.wmv
+media/videos/*.flv
+media/videos/*.webm
+media/videos/*.mkv
+media/hls/id*
 
 # Environment variables
 .env
